@@ -1,0 +1,13 @@
+{
+  "name": "techassess-pro",
+  "version": "1.0.0",
+  "description": "Java Technical Assessment Platform with Live WebRTC Camera Monitoring",
+  "scripts": {
+    "start": "cd server && node index.js",
+    "install": "cd server && npm install",
+    "dev": "cd server && npx nodemon index.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

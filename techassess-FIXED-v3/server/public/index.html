@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>TechAssess Pro – Java Technical Round</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#020b18;--surf:#081428;--card:#0d1e35;--bdr:#1a3a5c;
+  --accent:#00c8ff;--a2:#0080ff;--gold:#ffd700;
+  --green:#00e676;--red:#ff1744;--warn:#ffab00;
+  --text:#e8f4fd;--muted:#5a7a9a;
+  --easy:#00e676;--inter:#ffab00;--adv:#ff1744;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;font-family:'Exo 2',sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,200,255,.012) 2px,rgba(0,200,255,.012) 4px);pointer-events:none;z-index:9999}
+
+/* ── SCREENS ── */
+.screen{display:none;width:100%;height:100vh;position:relative}
+.screen.active{display:flex}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:rgba(10,30,60,.97);border:1px solid var(--bdr);border-radius:10px;padding:11px 22px;font-size:14px;z-index:10000;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap;backdrop-filter:blur(8px)}
+#toast.show{opacity:1}
+
+/* ── CONN DOT ── */
+#connBadge{position:fixed;top:12px;right:16px;z-index:9998;display:flex;align-items:center;gap:6px;font-size:11px;background:rgba(2,11,24,.85);border:1px solid var(--bdr);border-radius:20px;padding:4px 12px;backdrop-filter:blur(4px)}
+.cdot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.cdot.ok{background:var(--green);animation:blink .9s infinite}
+.cdot.err{background:var(--red)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ── COMMON FORM ── */
+.login-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;background:radial-gradient(ellipse at 50% 0%,#0a2a4a,var(--bg) 60%)}
+.logo-row{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+.logo-hex{width:52px;height:52px;background:linear-gradient(135deg,var(--accent),var(--a2));clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);display:flex;align-items:center;justify-content:center;font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;color:#fff}
+.brand{font-family:'Rajdhani',sans-serif;font-size:32px;font-weight:700;letter-spacing:4px;color:var(--accent)}
+.tagline{font-size:11px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:40px}
+.card{background:var(--card);border:1px solid var(--bdr);border-radius:16px;padding:40px 48px;width:440px;max-width:95vw;box-shadow:0 0 60px rgba(0,200,255,.07)}
+.card h2{font-family:'Rajdhani',sans-serif;font-size:21px;letter-spacing:2px;color:var(--accent);margin-bottom:26px;text-align:center}
+.f{margin-bottom:18px}
+.f label{display:block;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.f input,.f select{width:100%;background:rgba(0,200,255,.04);border:1px solid var(--bdr);border-radius:8px;padding:11px 15px;color:var(--text);font-family:'Exo 2',sans-serif;font-size:14px;transition:.2s;outline:none}
+.f input:focus,.f select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,200,255,.1)}
+.f select option{background:var(--card)}
+.btn{width:100%;padding:13px;border:none;border-radius:8px;font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;letter-spacing:3px;cursor:pointer;transition:.25s}
+.btn-p{background:linear-gradient(135deg,var(--accent),var(--a2));color:#fff;box-shadow:0 4px 20px rgba(0,200,255,.25)}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 6px 28px rgba(0,200,255,.4)}
+.btn-o{background:transparent;border:1px solid var(--bdr);color:var(--muted);font-size:14px;letter-spacing:2px;margin-top:10px}
+.btn-o:hover{border-color:var(--accent);color:var(--accent)}
+.errmsg{color:var(--red);font-size:12px;margin-top:10px;text-align:center;min-height:18px}
+.hint{margin-top:20px;text-align:center;font-size:12px;color:var(--muted)}
+.hint a{color:var(--accent);cursor:pointer}
+
+/* ── LEVEL SELECT ── */
+#levelScreen{flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#0a2a4a,var(--bg) 65%)}
+#levelScreen h2{font-family:'Rajdhani',sans-serif;font-size:24px;letter-spacing:4px;color:var(--accent);margin-bottom:6px}
+#levelScreen p{color:var(--muted);font-size:13px;letter-spacing:1px;margin-bottom:36px}
+.lvl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;max-width:820px;width:90vw}
+.lvl-card{background:var(--card);border:1px solid var(--bdr);border-radius:14px;padding:36px 24px;text-align:center;cursor:pointer;transition:.3s;position:relative;overflow:hidden}
+.lvl-card::before{content:'';position:absolute;inset:0;opacity:0;transition:.3s;background:radial-gradient(circle at 50% 0%,var(--gc),transparent 70%)}
+.lvl-card:hover{transform:translateY(-4px);border-color:var(--gc)}
+.lvl-card:hover::before{opacity:.12}
+.lvl-card[data-l="easy"]{--gc:var(--easy)}.lvl-card[data-l="intermediate"]{--gc:var(--inter)}.lvl-card[data-l="advanced"]{--gc:var(--adv)}
+.lvl-icon{font-size:38px;margin-bottom:14px}
+.lvl-name{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;letter-spacing:3px;margin-bottom:6px}
+.lvl-card[data-l="easy"] .lvl-name{color:var(--easy)}.lvl-card[data-l="intermediate"] .lvl-name{color:var(--inter)}.lvl-card[data-l="advanced"] .lvl-name{color:var(--adv)}
+.lvl-range{font-size:11px;color:var(--muted);letter-spacing:1px;margin-bottom:12px}
+.lvl-badge{display:inline-block;padding:3px 14px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:2px}
+.lvl-card[data-l="easy"] .lvl-badge{background:rgba(0,230,118,.15);color:var(--easy);border:1px solid rgba(0,230,118,.3)}
+.lvl-card[data-l="intermediate"] .lvl-badge{background:rgba(255,171,0,.15);color:var(--inter);border:1px solid rgba(255,171,0,.3)}
+.lvl-card[data-l="advanced"] .lvl-badge{background:rgba(255,23,68,.15);color:var(--adv);border:1px solid rgba(255,23,68,.3)}
+.ubar{display:inline-flex;align-items:center;gap:12px;margin-bottom:32px;background:var(--card);border:1px solid var(--bdr);border-radius:10px;padding:10px 20px}
+.uavatar{width:34px;height:34px;background:linear-gradient(135deg,var(--accent),var(--a2));border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Rajdhani',sans-serif;font-weight:700;font-size:15px}
+.cprev{width:60px;height:44px;border-radius:5px;overflow:hidden;border:1px solid var(--bdr);background:#000;margin-left:8px}
+.cprev video{width:100%;height:100%;object-fit:cover}
+
+/* ── EXAM ── */
+#examScreen{flex-direction:column;background:var(--bg);overflow:hidden}
+.ehdr{background:var(--surf);border-bottom:1px solid var(--bdr);padding:0 24px;height:58px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.ebrand{font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;letter-spacing:3px;color:var(--accent)}
+.emeta{display:flex;align-items:center;gap:18px;font-size:13px}
+.elvl{padding:3px 12px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:2px}
+.elvl.easy{background:rgba(0,230,118,.15);color:var(--easy);border:1px solid rgba(0,230,118,.4)}
+.elvl.intermediate{background:rgba(255,171,0,.15);color:var(--inter);border:1px solid rgba(255,171,0,.4)}
+.elvl.advanced{background:rgba(255,23,68,.15);color:var(--adv);border:1px solid rgba(255,23,68,.4)}
+.tbox{display:flex;align-items:center;gap:7px;background:rgba(0,200,255,.07);border:1px solid rgba(0,200,255,.2);border-radius:8px;padding:5px 14px}
+.tval{font-family:'Share Tech Mono',monospace;font-size:19px;color:var(--accent);font-weight:700}
+.tbox.warn .tval{color:var(--warn);animation:blink .5s infinite}.tbox.crit .tval{color:var(--red);animation:blink .3s infinite}
+.cthumb{width:46px;height:34px;border-radius:5px;overflow:hidden;border:1px solid var(--green);background:#000;position:relative;flex-shrink:0}
+.cthumb video{width:100%;height:100%;object-fit:cover}
+.cthumb::after{content:'';position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--red);animation:blink .7s infinite}
+.pbwrap{height:3px;background:var(--surf);flex-shrink:0}
+.pb{height:100%;background:linear-gradient(90deg,var(--accent),var(--a2));transition:.4s}
+.ebody{display:flex;flex:1;overflow:hidden;min-height:0}
+/* sidebar */
+.qside{width:248px;background:var(--surf);border-right:1px solid var(--bdr);display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+.qstop{padding:14px 18px 10px;border-bottom:1px solid var(--bdr);font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+.qgrid{flex:1;overflow-y:auto;padding:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:7px;align-content:start}
+.qgrid::-webkit-scrollbar{width:3px}.qgrid::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:2px}
+.qdot{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:'Share Tech Mono',monospace;font-size:11px;cursor:pointer;transition:.2s;background:var(--card);border:1px solid var(--bdr);color:var(--muted)}
+.qdot:hover{border-color:var(--accent);color:var(--accent)}
+.qdot.cur{background:linear-gradient(135deg,var(--accent),var(--a2));color:#fff;border-color:transparent}
+.qdot.ans{background:rgba(0,230,118,.15);border-color:rgba(0,230,118,.4);color:var(--green)}
+.qdot.flg{background:rgba(255,171,0,.12);border-color:rgba(255,171,0,.4);color:var(--warn)}
+.sact{padding:14px;border-top:1px solid var(--bdr);display:flex;flex-direction:column;gap:9px}
+.flgbtn{padding:9px;border-radius:8px;font-family:'Rajdhani',sans-serif;font-size:13px;font-weight:600;letter-spacing:2px;cursor:pointer;border:1px solid var(--warn);background:transparent;color:var(--warn);transition:.2s}
+.flgbtn:hover{background:rgba(255,171,0,.1)}
+.subbtn{padding:11px;border-radius:8px;font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;letter-spacing:2px;cursor:pointer;border:none;background:linear-gradient(135deg,var(--green),#00b056);color:#fff;transition:.2s}
+.subbtn:hover{box-shadow:0 0 18px rgba(0,230,118,.4)}
+/* q area */
+.qarea{flex:1;overflow-y:auto;padding:32px 44px 36px;min-width:0}
+.qarea::-webkit-scrollbar{width:4px}.qarea::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:2px}
+.qhdr{display:flex;align-items:flex-start;gap:18px;margin-bottom:24px}
+.qnum{flex-shrink:0;width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--a2));display:flex;align-items:center;justify-content:center;font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;color:#fff}
+.qtxt{font-size:16px;line-height:1.75;color:var(--text);flex:1}
+.opts{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.opt{display:flex;align-items:flex-start;gap:14px;background:var(--card);border:1px solid var(--bdr);border-radius:11px;padding:14px 18px;cursor:pointer;transition:.25s;position:relative;overflow:hidden}
+.opt::before{content:'';position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,var(--accent),transparent);transition:.25s;opacity:.15}
+.opt:hover{border-color:rgba(0,200,255,.4);transform:translateX(3px)}.opt:hover::before{width:100%}
+.opt.sel{border-color:var(--accent);background:rgba(0,200,255,.07);box-shadow:0 0 0 1px var(--accent)}.opt.sel::before{width:100%}
+.okey{flex-shrink:0;width:30px;height:30px;border-radius:7px;border:1px solid var(--bdr);display:flex;align-items:center;justify-content:center;font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--muted);transition:.2s;margin-top:1px}
+.opt.sel .okey{border-color:var(--accent);color:var(--accent);background:rgba(0,200,255,.15)}
+.otxt{font-size:14px;line-height:1.6;color:var(--text);flex:1}
+.qnav{display:flex;gap:10px;margin-top:28px;justify-content:flex-end}
+.nbtn{padding:10px 24px;border-radius:8px;font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:600;letter-spacing:2px;cursor:pointer;border:1px solid var(--bdr);background:transparent;color:var(--muted);transition:.2s}
+.nbtn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}.nbtn:disabled{opacity:.3;cursor:not-allowed}
+.nbtn.np{background:linear-gradient(135deg,var(--accent),var(--a2));border:none;color:#fff}
+.nbtn.np:hover{box-shadow:0 4px 18px rgba(0,200,255,.35)}
+
+/* ── RESULT ── */
+#resultScreen{flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 0%,#0a2a4a,var(--bg) 65%);overflow:auto}
+.rcard{background:var(--card);border:1px solid var(--bdr);border-radius:20px;padding:48px 56px;max-width:580px;width:92vw;text-align:center;box-shadow:0 0 80px rgba(0,200,255,.1)}
+.rcard h2{font-family:'Rajdhani',sans-serif;font-size:28px;letter-spacing:4px;margin-bottom:6px}
+.rsub{font-size:12px;color:var(--muted);letter-spacing:2px;margin-bottom:32px}
+.sring{width:150px;height:150px;border-radius:50%;border:5px solid var(--bdr);margin:0 auto 28px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--surf)}
+.snum{font-family:'Rajdhani',sans-serif;font-size:44px;font-weight:700;color:var(--accent)}
+.sstats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:28px}
+.sstat{background:var(--surf);border:1px solid var(--bdr);border-radius:11px;padding:18px 10px}
+.ssv{font-family:'Rajdhani',sans-serif;font-size:26px;font-weight:700}
+.ssv.c{color:var(--green)}.ssv.w{color:var(--red)}.ssv.s{color:var(--muted)}
+.ssl{font-size:10px;color:var(--muted);letter-spacing:2px;margin-top:3px;text-transform:uppercase}
+.rmsg{font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:28px}
+
+/* ── TERMINATE ── */
+#termScreen{flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 50%,#2a0a0a,var(--bg) 60%)}
+.tbox{text-align:center;max-width:480px;padding:20px}
+.tbox h2{font-family:'Rajdhani',sans-serif;font-size:26px;letter-spacing:4px;color:var(--red);margin-bottom:14px}
+.tbox p{color:var(--muted);font-size:14px;line-height:1.8;margin-bottom:28px}
+.tsub{font-size:11px;letter-spacing:2px;color:rgba(255,100,100,.4);margin-top:20px;text-transform:uppercase}
+
+/* ── MODAL ── */
+.mbg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(4px)}
+.mbg.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--bdr);border-radius:15px;padding:40px 44px;max-width:460px;width:90vw;text-align:center}
+.modal h3{font-family:'Rajdhani',sans-serif;font-size:21px;letter-spacing:3px;margin-bottom:10px}
+.modal p{color:var(--muted);font-size:13px;line-height:1.7;margin-bottom:24px}
+.mact{display:flex;gap:10px;justify-content:center}
+.rbtn{padding:11px 28px;border-radius:8px;font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;letter-spacing:2px;cursor:pointer;transition:.2s}
+.rbtn-p{background:linear-gradient(135deg,var(--accent),var(--a2));border:none;color:#fff}
+.rbtn-o{background:transparent;border:1px solid var(--bdr);color:var(--muted)}
+.rbtn:hover{transform:translateY(-1px)}
+
+/* ══════════════════════════════════════════════
+   ADMIN PANEL
+══════════════════════════════════════════════ */
+#adminScreen{flex-direction:column;background:var(--bg);overflow:hidden}
+.ahdr{background:var(--surf);border-bottom:1px solid var(--bdr);padding:0 24px;height:58px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.atitle{font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;letter-spacing:3px;color:var(--gold)}
+.abody{flex:1;overflow:hidden;display:flex;min-height:0}
+
+/* Admin sidebar (tabs) */
+.atabs{width:200px;background:var(--surf);border-right:1px solid var(--bdr);display:flex;flex-direction:column;padding:16px 12px;gap:6px;flex-shrink:0}
+.atab{padding:10px 14px;border-radius:8px;cursor:pointer;font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:600;letter-spacing:1px;color:var(--muted);transition:.2s;display:flex;align-items:center;gap:10px}
+.atab:hover{color:var(--text);background:rgba(0,200,255,.05)}
+.atab.active{background:rgba(0,200,255,.1);color:var(--accent);border:1px solid rgba(0,200,255,.2)}
+.atab-icon{font-size:16px;width:20px;text-align:center}
+
+/* Admin content area */
+.acontent{flex:1;overflow-y:auto;padding:24px;min-width:0}
+.acontent::-webkit-scrollbar{width:4px}.acontent::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:2px}
+
+/* Tab panels */
+.apanel{display:none}.apanel.active{display:block}
+
+/* Stats row */
+.astats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.astat{background:var(--card);border:1px solid var(--bdr);border-radius:11px;padding:18px}
+.asv{font-family:'Rajdhani',sans-serif;font-size:34px;font-weight:700;color:var(--accent)}
+.asl{font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-top:3px}
+
+/* Section title */
+.asect{font-family:'Rajdhani',sans-serif;font-size:13px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.asect-line{flex:1;height:1px;background:var(--bdr)}
+
+/* Create candidate form */
+.create-form{background:var(--card);border:1px solid var(--bdr);border-radius:12px;padding:24px;margin-bottom:20px}
+.form-row{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:12px;align-items:end}
+.form-row .f{margin-bottom:0}
+.add-btn{padding:11px 20px;border-radius:8px;border:none;background:linear-gradient(135deg,var(--accent),var(--a2));color:#fff;font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:700;letter-spacing:2px;cursor:pointer;transition:.2s;white-space:nowrap}
+.add-btn:hover{box-shadow:0 0 16px rgba(0,200,255,.35)}
+
+/* Candidates table */
+.atable-wrap{background:var(--card);border:1px solid var(--bdr);border-radius:12px;overflow:hidden}
+.atable{width:100%;border-collapse:collapse;font-size:13px}
+.atable th{background:var(--surf);border-bottom:1px solid var(--bdr);padding:11px 16px;text-align:left;font-family:'Rajdhani',sans-serif;letter-spacing:2px;color:var(--muted);font-size:11px;text-transform:uppercase}
+.atable td{padding:13px 16px;border-bottom:1px solid rgba(26,58,92,.4)}
+.atable tr:last-child td{border-bottom:none}
+.atable tr:hover td{background:rgba(0,200,255,.03)}
+.pin-cell{font-family:'Share Tech Mono',monospace;font-size:14px;color:var(--accent);letter-spacing:2px}
+.tbtn{padding:5px 12px;border-radius:6px;font-family:'Rajdhani',sans-serif;font-size:11px;font-weight:600;letter-spacing:1px;cursor:pointer;transition:.2s;border:1px solid;margin-left:6px}
+.tbtn-del{border-color:rgba(255,23,68,.3);color:var(--red);background:rgba(255,23,68,.07)}.tbtn-del:hover{background:rgba(255,23,68,.15)}
+.tbtn-rst{border-color:rgba(0,200,255,.3);color:var(--accent);background:rgba(0,200,255,.07)}.tbtn-rst:hover{background:rgba(0,200,255,.15)}
+
+/* Status badge */
+.sbadge{display:inline-block;padding:2px 9px;border-radius:9px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.sbadge.active{background:rgba(0,230,118,.15);color:var(--green);border:1px solid rgba(0,230,118,.3)}
+.sbadge.done{background:rgba(0,200,255,.15);color:var(--accent);border:1px solid rgba(0,200,255,.3)}
+.sbadge.terminated{background:rgba(255,23,68,.15);color:var(--red);border:1px solid rgba(255,23,68,.3)}
+.sbadge.unused{background:rgba(90,122,154,.15);color:var(--muted);border:1px solid rgba(90,122,154,.3)}
+.sbadge.used{background:rgba(255,171,0,.15);color:var(--warn);border:1px solid rgba(255,171,0,.3)}
+.sbadge.disconnected{background:rgba(255,171,0,.15);color:var(--warn);border:1px solid rgba(255,171,0,.3)}
+
+/* ── CAMERA GRID ── */
+.cam-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.cam-tile{background:var(--card);border:1px solid var(--bdr);border-radius:12px;overflow:hidden;transition:.2s}
+.cam-tile:hover{border-color:rgba(0,200,255,.3)}
+.cam-vid-box{width:100%;aspect-ratio:16/9;background:#000;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.cam-vid-box video{width:100%;height:100%;object-fit:cover;display:none;position:absolute;inset:0;z-index:1}
+.cam-no-feed{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:12px;padding:16px;text-align:center;background:rgba(0,0,0,.85);transition:.3s}
+.cam-overlay{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:space-between;padding:8px 10px;pointer-events:none}
+.cam-top-row{display:flex;align-items:center;justify-content:space-between}
+.cam-bot-row{display:flex;align-items:center;justify-content:space-between}
+.live-pill{display:flex;align-items:center;gap:4px;background:rgba(255,23,68,.75);padding:2px 8px;border-radius:4px;font-family:'Share Tech Mono',monospace;font-size:10px;color:#fff}
+.live-dot{width:5px;height:5px;border-radius:50%;background:#fff;animation:blink .7s infinite}
+.cam-name-pill{background:rgba(0,0,0,.65);padding:2px 9px;border-radius:4px;font-size:11px;color:var(--text);font-family:'Share Tech Mono',monospace}
+.cam-prog-pill{background:rgba(0,0,0,.65);padding:2px 9px;border-radius:4px;font-size:10px;color:var(--accent);font-family:'Share Tech Mono',monospace}
+.cam-reconn{pointer-events:all;padding:4px 10px;border-radius:5px;background:rgba(0,200,255,.18);border:1px solid rgba(0,200,255,.35);color:var(--accent);font-size:10px;cursor:pointer;font-family:'Rajdhani',sans-serif;font-weight:600;letter-spacing:1px;transition:.2s}
+.cam-reconn:hover{background:rgba(0,200,255,.3)}
+.cam-tile-info{padding:11px 14px}
+.cam-tile-name{font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:600;margin-bottom:3px}
+.cam-tile-meta{font-size:11px;color:var(--muted);margin-bottom:7px}
+.cam-prog-bar-wrap{height:3px;background:var(--bdr);border-radius:2px;overflow:hidden;margin-bottom:6px}
+.cam-prog-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--a2));transition:.5s}
+
+/* Admin header buttons */
+.ahdr-btn{padding:7px 18px;border-radius:6px;font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:600;letter-spacing:2px;cursor:pointer;border:1px solid var(--bdr);background:transparent;color:var(--muted);transition:.2s}
+.ahdr-btn:hover{border-color:var(--red);color:var(--red)}
+
+/* Export button */
+.export-btn{padding:8px 18px;border-radius:7px;font-family:'Rajdhani',sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;cursor:pointer;border:none;background:rgba(0,230,118,.15);color:var(--green);border:1px solid rgba(0,230,118,.3);transition:.2s}
+.export-btn:hover{background:rgba(0,230,118,.25)}
+
+/* ── MOBILE HAMBURGER ── */
+#mobileMenuBtn{display:none;background:transparent;border:1px solid var(--bdr);border-radius:6px;padding:6px 10px;color:var(--muted);font-size:18px;cursor:pointer;line-height:1}
+#mobileMenuBtn:hover{border-color:var(--accent);color:var(--accent)}
+
+@media(max-width:900px){
+  /* Admin header */
+  .ahdr{padding:0 14px;flex-wrap:wrap;height:auto;min-height:54px;gap:8px}
+  .ahdr>div{flex-wrap:wrap;gap:6px}
+  .ahdr-btn,.export-btn{font-size:11px;padding:6px 12px;letter-spacing:1px}
+  #adminLiveBadge{font-size:9px;padding:2px 8px}
+  .atitle{font-size:14px;letter-spacing:2px}
+
+  /* Sidebar collapse to icon-only strip */
+  .atabs{width:52px;padding:12px 8px}
+  .atab span:not(.atab-icon){display:none}
+  .atab{padding:10px 0;justify-content:center}
+  .atab-icon{font-size:18px;width:auto}
+
+  /* Content padding */
+  .acontent{padding:16px 12px}
+
+  /* Stats grid */
+  .astats{grid-template-columns:repeat(2,1fr);gap:10px}
+  .astat{padding:14px 12px}
+  .asv{font-size:28px}
+
+  /* Cam grid */
+  .cam-grid{grid-template-columns:1fr}
+
+  /* Tables: horizontal scroll */
+  .atable-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .atable{min-width:620px}
+
+  /* Create form */
+  .form-row{grid-template-columns:1fr 1fr;gap:10px}
+  .form-row .f:last-of-type{grid-column:1/-1}
+  .add-btn{grid-column:1/-1;width:100%}
+}
+
+@media(max-width:600px){
+  /* Candidate login */
+  .card{padding:28px 20px;width:95vw}
+  .brand{font-size:24px;letter-spacing:2px}
+
+  /* Level select */
+  .lvl-grid{grid-template-columns:1fr;max-width:300px}
+
+  /* Exam screen */
+  .ebody{flex-direction:column}
+  .ehdr{padding:0 12px;flex-wrap:wrap;height:auto;min-height:52px;gap:4px}
+  .emeta{gap:10px;flex-wrap:wrap}
+  .qside{width:100%;height:auto;max-height:150px;border-right:none;border-bottom:1px solid var(--bdr)}
+  .qgrid{grid-template-columns:repeat(8,1fr);padding:10px}
+  .qarea{padding:16px 12px}
+  .qdot{font-size:10px}
+
+  /* Admin */
+  .astats{grid-template-columns:1fr 1fr}
+  .form-row{grid-template-columns:1fr}
+  .add-btn{width:100%}
+  .ahdr{padding:10px 12px;flex-direction:column;align-items:flex-start;height:auto;gap:8px}
+  .ahdr>div{width:100%;justify-content:space-between}
+
+  /* Result */
+  .rcard{padding:28px 20px}
+  .sstats{grid-template-columns:repeat(3,1fr);gap:8px}
+  .sstat{padding:12px 6px}
+}
+</style>
+</head>
+<body>
+
+<div id="connBadge"><div class="cdot" id="cdot"></div><span id="clbl" style="color:var(--muted)">Connecting…</span></div>
+<div id="toast"></div>
+
+<!-- ════════ CANDIDATE LOGIN ════════ -->
+<div class="screen active" id="loginScreen">
+  <div class="login-wrap">
+    <div class="logo-row"><div class="logo-hex">TA</div><div class="brand">TECHASSESS PRO</div></div>
+    <div class="tagline">Java Technical Assessment Platform</div>
+    <div class="card">
+      <h2>CANDIDATE LOGIN</h2>
+      <div class="f"><label>Candidate ID</label><input id="inId" placeholder="e.g. TA20251234" autocomplete="off"/></div>
+      <div class="f"><label>6-Digit PIN</label><input id="inPin" type="password" placeholder="••••••" maxlength="6" autocomplete="off" onkeydown="if(event.key==='Enter')doVerify()"/></div>
+      <div id="loginErr" class="errmsg"></div>
+      <button class="btn btn-p" onclick="doVerify()" style="margin-top:8px">VERIFY & CONTINUE →</button>
+    </div>
+    <div class="hint">Administrator? <a onclick="showScreen('adminLoginScreen')">Admin Panel</a></div>
+  </div>
+</div>
+
+<!-- ════════ ADMIN LOGIN ════════ -->
+<div class="screen" id="adminLoginScreen">
+  <div class="login-wrap" style="background:radial-gradient(ellipse at 50% 0%,#1a1200,var(--bg) 60%)">
+    <div class="logo-row"><div class="logo-hex" style="background:linear-gradient(135deg,var(--gold),#b8860b)">A</div><div class="brand" style="color:var(--gold)">ADMIN ACCESS</div></div>
+    <div class="tagline" style="margin-bottom:40px">Secure Administrator Portal</div>
+    <div class="card" style="border-color:rgba(255,215,0,.2)">
+      <h2 style="color:var(--gold)">⚙ ADMIN LOGIN</h2>
+      <div class="f"><label>Admin Password</label><input id="adminPwd" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')adminLogin()"/></div>
+      <div id="adminLoginErr" class="errmsg"></div>
+      <button class="btn btn-p" style="background:linear-gradient(135deg,var(--gold),#b8860b);margin-top:8px" onclick="adminLogin()">ACCESS PANEL →</button>
+      <button class="btn btn-o" onclick="showScreen('loginScreen')" style="margin-top:10px">← CANDIDATE LOGIN</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ CAMERA CONSENT ════════ -->
+<div class="mbg" id="camModal">
+  <div class="modal">
+    <div style="font-size:44px;margin-bottom:14px">📷</div>
+    <h3>CAMERA REQUIRED</h3>
+    <p>This exam requires continuous live camera monitoring to prevent malpractice. Your video will be streamed to the exam administrator in real-time via secure WebRTC.<br><br>By proceeding you consent to camera monitoring for the full duration.</p>
+    <div class="mact">
+      <button class="rbtn rbtn-o" onclick="rejectCam()">DECLINE</button>
+      <button class="rbtn rbtn-p" onclick="requestCam()">ALLOW & CONTINUE</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ LEVEL SELECT ════════ -->
+<div class="screen" id="levelScreen">
+  <div style="text-align:center;width:100%">
+    <div class="ubar">
+      <div class="uavatar" id="uavatar">?</div>
+      <div>
+        <div style="font-size:14px;font-weight:600" id="uname">–</div>
+        <div style="font-size:11px;color:var(--muted)" id="uid">ID: –</div>
+      </div>
+      <div class="cprev" id="cprev"><video id="prevVid" autoplay playsinline muted></video></div>
+      <div style="margin-left:6px;padding:4px 10px;background:rgba(0,230,118,.12);color:var(--green);border:1px solid rgba(0,230,118,.3);border-radius:6px;font-size:10px;letter-spacing:1px">📷 LIVE</div>
+    </div>
+    <h2>SELECT YOUR LEVEL</h2>
+    <p>Your level has been assigned by the administrator. Select to begin.</p>
+    <div class="lvl-grid" id="lvlGrid">
+      <div class="lvl-card" data-l="easy" onclick="startExam('easy')">
+        <div class="lvl-icon">🟢</div><div class="lvl-name">EASY</div>
+        <div class="lvl-range">Questions 1 – 30</div><div class="lvl-badge">30 QUESTIONS · 45 MIN</div>
+        <div style="margin-top:14px;font-size:12px;color:var(--muted);line-height:1.6">Java basics, OOP, memory management</div>
+      </div>
+      <div class="lvl-card" data-l="intermediate" onclick="startExam('intermediate')">
+        <div class="lvl-icon">🟡</div><div class="lvl-name">INTERMEDIATE</div>
+        <div class="lvl-range">Questions 31 – 69</div><div class="lvl-badge">39 QUESTIONS · 60 MIN</div>
+        <div style="margin-top:14px;font-size:12px;color:var(--muted);line-height:1.6">Collections, threads, exceptions, JDK</div>
+      </div>
+      <div class="lvl-card" data-l="advanced" onclick="startExam('advanced')">
+        <div class="lvl-icon">🔴</div><div class="lvl-name">ADVANCED</div>
+        <div class="lvl-range">Questions 70 – 95</div><div class="lvl-badge">26 QUESTIONS · 40 MIN</div>
+        <div style="margin-top:14px;font-size:12px;color:var(--muted);line-height:1.6">Concurrency, JVM internals, design patterns</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ EXAM ════════ -->
+<div class="screen" id="examScreen">
+  <div class="ehdr">
+    <div class="ebrand">TECHASSESS PRO</div>
+    <div class="emeta">
+      <span id="elvl" class="elvl easy">EASY</span>
+      <span style="font-size:11px;color:var(--muted)" id="eprog">Q 1 / 30</span>
+      <div class="tbox" id="tbox"><span>⏱</span><span class="tval" id="tval">45:00</span></div>
+      <div class="cthumb"><video id="examThumb" autoplay playsinline muted></video></div>
+      <span id="ename" style="font-size:12px;color:var(--muted)"></span>
+    </div>
+  </div>
+  <div class="pbwrap"><div class="pb" id="epb" style="width:0%"></div></div>
+  <div class="ebody">
+    <div class="qside">
+      <div class="qstop">Navigator</div>
+      <div class="qgrid" id="qgrid"></div>
+      <div class="sact">
+        <button class="flgbtn" onclick="toggleFlag()">⚑ FLAG QUESTION</button>
+        <button class="subbtn" onclick="confirmSub()">SUBMIT EXAM ✓</button>
+      </div>
+    </div>
+    <div class="qarea" id="qarea"></div>
+  </div>
+</div>
+
+<!-- Submit modal -->
+<div class="mbg" id="subModal">
+  <div class="modal">
+    <h3>⚠️ SUBMIT EXAM?</h3>
+    <p id="subMsg">Are you sure?</p>
+    <div class="mact">
+      <button class="rbtn rbtn-o" onclick="closeModal('subModal')">REVIEW MORE</button>
+      <button class="rbtn rbtn-p" onclick="finalSub()">CONFIRM SUBMIT</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ RESULT ════════ -->
+<div class="screen" id="resultScreen">
+  <div class="rcard">
+    <div style="font-size:58px;margin-bottom:16px" id="rico">🎯</div>
+    <h2 id="rtitle">COMPLETE</h2>
+    <div class="rsub" id="rsub">Java Technical Round</div>
+    <div class="sring"><div class="snum" id="snum">–</div><div style="font-size:13px;color:var(--muted)" id="sden">/ 30</div></div>
+    <div class="sstats">
+      <div class="sstat"><div class="ssv c" id="rc">–</div><div class="ssl">Correct</div></div>
+      <div class="sstat"><div class="ssv w" id="rw">–</div><div class="ssl">Wrong</div></div>
+      <div class="sstat"><div class="ssv s" id="rs">–</div><div class="ssl">Skipped</div></div>
+    </div>
+    <div class="rmsg" id="rmsg"></div>
+    <button class="rbtn rbtn-o" onclick="location.reload()">NEW SESSION</button>
+  </div>
+</div>
+
+<!-- ════════ TERMINATE ════════ -->
+<div class="screen" id="termScreen">
+  <div class="tbox">
+    <div style="font-size:66px;margin-bottom:20px">🚫</div>
+    <h2>EXAM TERMINATED</h2>
+    <p id="termReason">Your exam was automatically terminated due to a violation of exam rules.</p>
+    <div style="padding:18px;background:rgba(255,23,68,.07);border:1px solid rgba(255,23,68,.2);border-radius:11px;font-size:13px;color:rgba(255,100,100,.8);line-height:1.8">
+      This attempt has been recorded as <strong style="color:var(--red)">FAIL</strong> and submitted to the administrator.
+    </div>
+    <div class="tsub">Contact your exam coordinator for further instructions</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     ADMIN PANEL
+════════════════════════════════════════════ -->
+<div class="screen" id="adminScreen">
+  <div class="ahdr">
+    <div style="display:flex;align-items:center;gap:14px">
+      <div class="atitle">⚙ ADMIN PANEL</div>
+      <div id="adminLiveBadge" style="font-size:10px;padding:3px 10px;background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.3);border-radius:10px;color:var(--gold);letter-spacing:2px">CONNECTING…</div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <button class="export-btn" onclick="exportCSV()">⬇ EXPORT CSV</button>
+      <button class="ahdr-btn" onclick="location.reload()">LOGOUT</button>
+    </div>
+  </div>
+  <div class="abody">
+    <!-- Sidebar tabs -->
+    <div class="atabs">
+      <div class="atab active" onclick="switchTab('dashboard')" id="tab-dashboard"><span class="atab-icon">📊</span><span>Dashboard</span></div>
+      <div class="atab" onclick="switchTab('candidates')" id="tab-candidates"><span class="atab-icon">👥</span><span>Candidates</span></div>
+      <div class="atab" onclick="switchTab('cameras')" id="tab-cameras"><span class="atab-icon">📹</span><span>Live Cams</span></div>
+      <div class="atab" onclick="switchTab('sessions')" id="tab-sessions"><span class="atab-icon">📋</span><span>Sessions</span></div>
+    </div>
+
+    <!-- Content -->
+    <div class="acontent">
+
+      <!-- ── DASHBOARD ── -->
+      <div class="apanel active" id="panel-dashboard">
+        <div class="astats">
+          <div class="astat"><div class="asv" id="ds-total">0</div><div class="asl">Registered</div></div>
+          <div class="astat"><div class="asv" style="color:var(--green)" id="ds-active">0</div><div class="asl">Active Now</div></div>
+          <div class="astat"><div class="asv" style="color:var(--accent)" id="ds-done">0</div><div class="asl">Completed</div></div>
+          <div class="astat"><div class="asv" style="color:var(--red)" id="ds-term">0</div><div class="asl">Terminated</div></div>
+        </div>
+        <div class="asect">📹 Live Camera Preview <div class="asect-line"></div></div>
+        <div class="cam-grid" id="dashCamGrid" style="margin-bottom:24px">
+          <div style="color:var(--muted);font-size:13px;padding:20px;background:var(--card);border:1px solid var(--bdr);border-radius:12px;grid-column:1/-1">No active exam sessions yet. Camera feeds appear here when candidates start their exam.</div>
+        </div>
+        <div class="asect">📋 Recent Activity <div class="asect-line"></div></div>
+        <div class="atable-wrap">
+          <table class="atable">
+            <thead><tr><th>Name</th><th>ID</th><th>Level</th><th>Progress</th><th>Score</th><th>Status</th><th>Joined</th></tr></thead>
+            <tbody id="sessTableBody"><tr><td colspan="7" style="color:var(--muted);text-align:center;padding:24px">No sessions yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── CANDIDATES ── -->
+      <div class="apanel" id="panel-candidates">
+        <div class="asect">➕ Create Candidate <div class="asect-line"></div></div>
+        <div class="create-form">
+          <div class="form-row">
+            <div class="f"><label>Full Name</label><input id="cf-name" placeholder="e.g. Rahul Sharma" autocomplete="off"/></div>
+            <div class="f"><label>Email</label><input id="cf-email" placeholder="rahul@example.com" type="email" autocomplete="off"/></div>
+            <div class="f"><label>Level</label>
+              <select id="cf-level">
+                <option value="easy">Easy (Q1–30)</option>
+                <option value="intermediate">Intermediate (Q31–69)</option>
+                <option value="advanced">Advanced (Q70–95)</option>
+              </select>
+            </div>
+            <button class="add-btn" onclick="createCandidate()">+ ADD</button>
+          </div>
+          <div id="createErr" class="errmsg" style="text-align:left;margin-top:6px"></div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div class="asect" style="margin-bottom:0">👥 Registered Candidates <div class="asect-line"></div></div>
+          <div style="display:flex;gap:8px">
+            <button class="export-btn" style="font-size:11px" onclick="exportCredentials()">⬇ EXPORT CREDENTIALS</button>
+          </div>
+        </div>
+        <div class="atable-wrap">
+          <table class="atable">
+            <thead><tr><th>Name</th><th>ID</th><th>PIN</th><th>Email</th><th>Level</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
+            <tbody id="candTableBody"><tr><td colspan="8" style="color:var(--muted);text-align:center;padding:24px">No candidates created yet. Use the form above to add candidates.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── CAMERAS ── -->
+      <div class="apanel" id="panel-cameras">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div class="asect" style="margin-bottom:0">📹 All Live Camera Feeds <div class="asect-line"></div></div>
+          <button class="rbtn rbtn-o" style="font-size:11px;letter-spacing:1px;padding:7px 16px" onclick="refreshAllFeeds()">↺ Refresh All Feeds</button>
+        </div>
+        <div class="cam-grid" id="fullCamGrid">
+          <div style="color:var(--muted);font-size:13px;padding:20px;background:var(--card);border:1px solid var(--bdr);border-radius:12px;grid-column:1/-1">No active candidates. Live feeds will appear when candidates start their exam and grant camera access.</div>
+        </div>
+      </div>
+
+      <!-- ── SESSIONS ── -->
+      <div class="apanel" id="panel-sessions">
+        <div class="asect">📋 All Exam Sessions <div class="asect-line"></div></div>
+        <div class="atable-wrap">
+          <table class="atable">
+            <thead><tr><th>Name</th><th>ID</th><th>Level</th><th>Progress</th><th>Score</th><th>Status</th><th>Joined</th></tr></thead>
+            <tbody id="allSessTableBody"><tr><td colspan="7" style="color:var(--muted);text-align:center;padding:24px">No sessions yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /acontent -->
+  </div><!-- /abody -->
+</div>
+
+<!-- ════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════ -->
+<script>
+// ── CONFIG ────────────────────────────────────────────────────────
+// Replace with your Railway.app URL after deployment
+// e.g. "https://techassess-production.up.railway.app"
+const SERVER_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+  ? `${window.location.protocol}//${window.location.host}`
+  : window.location.origin;
+
+// ── ALL 95 QUESTIONS ─────────────────────────────────────────────
+const ALL_Q = [
+  {id:1,text:"Why is Java a platform-independent language?",opts:["Java uses native code that runs on any OS","The Java compiler converts code to platform-independent bytecode (JRE executes it)","Java programs are interpreted line-by-line by the OS","Java uses a universal machine language"],ans:1},
+  {id:2,text:"Why is Java NOT a pure object-oriented language?",opts:["It doesn't support inheritance","It lacks encapsulation features","It supports primitive data types (int, boolean, char, etc.) directly","It doesn't support polymorphism"],ans:2},
+  {id:3,text:"What is the key difference between Heap and Stack memory in Java?",opts:["Stack stores objects; Heap stores primitives","Stack stores method calls & local variables; Heap stores objects created at runtime","Heap is faster than Stack","Stack is larger than Heap"],ans:1},
+  {id:4,text:"Can Java be considered a complete object-oriented programming language?",opts:["Yes, everything is a class","No, because it has direct access to primitive data types not belonging to Integer classes","Yes, it supports all 4 OOP pillars","No, it doesn't support multiple inheritance"],ans:1},
+  {id:5,text:"How is Java different from C++?",opts:["Java is only compiled; C++ is interpreted","Java supports pointers; C++ doesn't","Java is compiled AND interpreted; programs are machine-independent; no pointers; no multiple inheritance","C++ supports garbage collection; Java doesn't"],ans:2},
+  {id:6,text:"Why does Java not use pointers?",opts:["Pointers are too fast for JVM","Pointers complicate code, cause security risks, slow GC, and Java uses references instead","Java doesn't need memory management","Pointers are reserved for C only"],ans:1},
+  {id:7,text:"What is the difference between an instance variable and a local variable?",opts:["Instance variables are in methods; local variables are in classes","Instance variables are accessible by all methods in the class; local variables exist only within a block/method","Both are the same but with different scopes","Local variables are static; instance variables are not"],ans:1},
+  {id:8,text:"What are the default values assigned to instance variables in Java?",opts:["They remain uninitialized","Numeric → 0, Boolean → false, Reference → null","All types default to -1","Strings default to empty string"],ans:1},
+  {id:9,text:"What is data encapsulation in OOP?",opts:["Hiding implementation details behind a public interface","Inheriting properties from parent classes","Converting data types implicitly","A way to declare multiple constructors"],ans:0},
+  {id:10,text:"What does JIT (Just-In-Time) compiler do?",opts:["Compiles .java files to .class files","Translates bytecode to machine code at runtime, improving performance","Loads classes into JVM","Manages garbage collection"],ans:1},
+  {id:11,text:"What is the difference between equals() and == in Java?",opts:["They are identical","== compares object references/addresses; equals() compares content/value based on business logic","equals() is faster than ==","== works only for Strings"],ans:1},
+  {id:12,text:"How is an infinite loop declared in Java?",opts:["loop(true){}","while(1){}","for(;;){} or while(true){}","repeat{}"],ans:2},
+  {id:13,text:"What is constructor overloading?",opts:["Creating a constructor in a subclass","Having multiple constructors with the same name but different parameters","Calling a constructor from another class","Overriding the default constructor"],ans:1},
+  {id:14,text:"What is a Copy Constructor in Java?",opts:["Copies values from one class to another different class","Initializes a new object with values from an existing object of the same class","A static factory method for cloning","Java doesn't support copy constructors"],ans:1},
+  {id:15,text:"Can the main method be overloaded in Java?",opts:["No, JVM allows only one main method","Yes, but JVM only calls main(String[] args); other overloads compile but aren't called automatically","Yes, and JVM calls all overloaded versions","No, main is final"],ans:1},
+  {id:16,text:"What is method overriding vs method overloading?",opts:["Both are the same concept","Overloading: same name, different parameters in same class. Overriding: same name and signature in parent-child relationship","Overriding: different return types. Overloading: different method names","Neither can coexist"],ans:1},
+  {id:17,text:"Can a single try block have multiple catch blocks?",opts:["No, only one catch per try","Yes, but the most general Exception catch must come first","Yes, specific exceptions should come before general ones","No, use nested try blocks"],ans:2},
+  {id:18,text:"What does the 'final' keyword do when applied to a class?",opts:["The class cannot be instantiated","The class cannot be inherited/extended","All methods become abstract","The class is thread-safe"],ans:1},
+  {id:19,text:"What is the difference between final, finally, and finalize?",opts:["They are synonyms","final: restricts inheritance/overriding; finally: always-executed try-catch block; finalize: called before GC","All three deal with exception handling","finalize and finally are interchangeable"],ans:1},
+  {id:20,text:"In which cases might the 'finally' block NOT execute?",opts:["When an exception occurs in catch block","When System.exit() is called, or fatal errors like StackOverflow occur","If the try block has no exception","When multiple catch blocks exist"],ans:1},
+  {id:21,text:"What happens when you try to reassign a final variable after initialization?",opts:["The new value is assigned silently","A compile-time error: 'variable might already have been initialized'","A runtime NullPointerException","The variable resets to default"],ans:1},
+  {id:22,text:"When should you use the 'super' keyword in Java?",opts:["To call a method in the current class","To access parent class fields, constructors, or overridden methods from a child class","To create a superclass object","To declare a class as abstract"],ans:1},
+  {id:23,text:"Can static methods be overloaded in Java?",opts:["No","Yes, two or more static methods with the same name but different parameters can coexist","Only if they have different return types","Only in abstract classes"],ans:1},
+  {id:24,text:"Why is the main method static in Java?",opts:["To allow multiple instances to run it","JVM calls it without creating a class object; only one main entry point should exist","To make it thread-safe","Because it has no return value"],ans:1},
+  {id:25,text:"Can static methods be overridden in Java?",opts:["Yes, like instance methods","No – they use method hiding, not overriding. Runtime polymorphism doesn't apply.","Yes, but only in abstract classes","Only if the subclass is also static"],ans:1},
+  {id:26,text:"What are static methods, static variables, and static classes?",opts:["They all belong to object instances","Static methods/variables belong to the class (not instances), accessed via class name. Static inner classes work like other static members.","Static variables are shared across packages","Static classes can only extend abstract classes"],ans:1},
+  {id:27,text:"What is the main objective of garbage collection in Java?",opts:["To compress heap memory","To free memory occupied by unreachable/unused objects so resources are used efficiently","To delete all static variables","To reload class files"],ans:1},
+  {id:28,text:"What is a ClassLoader in Java?",opts:["A tool to compile Java source files","Part of JRE that loads required classes and interfaces into JVM when needed","A cache for bytecode","A debugger for class hierarchy"],ans:1},
+  {id:29,text:"Which part of memory is cleaned during garbage collection?",opts:["Stack","Both Stack and Heap","Heap","Neither – GC only runs at JVM shutdown"],ans:2},
+  {id:30,text:"What is the difference between shallow copy and deep copy in Java?",opts:["They are identical","Shallow copy: new reference to same object. Deep copy: new object with copied values – changes don't affect the original.","Deep copy uses ==; shallow copy uses equals()","Shallow copy is only for primitives"],ans:1},
+  {id:31,text:"Apart from security, why are Strings immutable in Java?",opts:["To make them faster to create","String Pool sharing, thread safety without synchronization, and HashTable key integrity","To prevent serialization","To allow null assignment"],ans:1},
+  {id:32,text:"What is a Singleton class in Java?",opts:["A class that can only have static methods","A class designed so only ONE object can be created; all access goes through that single instance","A class with a private constructor only","A thread-safe class by default"],ans:1},
+  {id:33,text:"Which array declaration generates a compile-time error? (1)int[] n1=new int[0]; (2)boolean[] n2=new boolean[-200]; (3)double[] n3=new double[2241423798]; (4)char[] ch=new char[20];",opts:["Line 1","Line 2","Line 3 – integer too large (exceeds int max 2,147,483,647)","Line 4"],ans:2},
+  {id:34,text:"How do String, StringBuffer, and StringBuilder differ?",opts:["They are interchangeable","String is immutable (string pool); StringBuffer is mutable & thread-safe; StringBuilder is mutable & fastest (single-thread)","StringBuilder is immutable; StringBuffer is mutable","String is fastest for frequent updates"],ans:1},
+  {id:35,text:"What are the key differences between interfaces and abstract classes?",opts:["They are identical","Interfaces: only abstract methods, static/final variables, multiple inheritance. Abstract classes: can have concrete methods, non-final variables, single inheritance.","Abstract classes cannot have constructors","Interfaces support instance variables"],ans:1},
+  {id:36,text:"How many compile-time errors does 'abstract final class InterviewBit{}' produce?",opts:["Zero","One – cannot be abstract and final","Two – abstract+final illegal AND subclass cannot extend final class","Three errors"],ans:2},
+  {id:37,text:"What is a Comparator in Java?",opts:["A built-in sort method for arrays","An interface with a compare() method for custom sorting logic","A thread-safety mechanism","A way to compare primitive types"],ans:1},
+  {id:38,text:"Is static or private method overriding possible in Java?",opts:["Both are possible","Neither is possible. Static uses method hiding; private methods are invisible to subclasses.","Only static methods can be overridden","Only private methods can be overridden"],ans:1},
+  {id:39,text:"What makes HashSet different from TreeSet?",opts:["HashSet maintains sorted order; TreeSet is unordered","HashSet: hash table, unordered, O(1). TreeSet: red-black tree, sorted, O(log n). HashSet is faster.","TreeSet allows null values; HashSet doesn't","Both are identical in performance"],ans:1},
+  {id:40,text:"Why is char[] preferred over String for storing passwords?",opts:["char[] is faster to parse","Strings stay in the string pool until GC. char[] can be explicitly cleared after use, reducing exposure window.","String encryption is not possible","char[] supports Unicode; String doesn't"],ans:1},
+  {id:41,text:"What do you get in the JDK file?",opts:["Only the JVM","JDK = compiler + tools + JRE; JRE = JVM + class libraries; JVM = bytecode-to-machine-code executor","Only source code samples","A database driver"],ans:1},
+  {id:42,text:"What are the differences between JVM, JRE, and JDK?",opts:["They are the same thing","JVM executes bytecode; JRE = JVM + libraries; JDK = JRE + compiler + tools","JDK is only for testing","JRE compiles Java source code"],ans:1},
+  {id:43,text:"What is a key difference between HashMap and HashTable?",opts:["HashMap is ordered; HashTable is not","HashMap: not synchronized, allows one null key. HashTable: synchronized, no null keys.","HashTable allows multiple null keys","HashMap is slower"],ans:1},
+  {id:44,text:"What is the importance of Reflection in Java?",opts:["It creates faster code","Allows programs to inspect and modify code behavior at runtime. Cons: slower, less type-safe.","Used to serialize objects","Replaces generics"],ans:1},
+  {id:45,text:"What are the two ways to create threads in Java?",opts:["Using fork() and join()","Extending Thread class OR implementing Runnable interface (preferred – Java doesn't support multiple class inheritance)","Using static thread factories only","Using synchronized blocks only"],ans:1},
+  {id:46,text:"What are Java Thread priorities, and what is the default?",opts:["All threads have equal priority","MIN_PRIORITY=1, NORM_PRIORITY=5, MAX_PRIORITY=10. Default is NORM_PRIORITY (5).","Default priority is 0","Priorities range 0–100"],ans:1},
+  {id:47,text:"What is the difference between a program and a process?",opts:["They are the same","Program = static code; Process = program currently being executed with allocated resources","A process is smaller than a program","A program can only produce one process"],ans:1},
+  {id:48,text:"What is the difference between 'throw' and 'throws' in Java?",opts:["They are interchangeable","'throw' manually throws an exception; 'throws' declares the method may throw an exception","'throws' actually throws; 'throw' declares","Neither is part of modern Java"],ans:1},
+  {id:49,text:"What is the main difference between a constructor and a method?",opts:["Constructors can have return types","Constructor: initializes object, no return type, invoked implicitly, name = class name. Method: exposes behavior, has return type, invoked explicitly.","Methods cannot have the same name as the class","Constructors can be marked as final"],ans:1},
+  {id:50,text:"Can you use both this() and super() in the same constructor?",opts:["Yes, any order","Yes, but super() must come first","No – both must be the first statement; they cannot coexist (compile error)","Yes, but this() must come first"],ans:2},
+  {id:51,text:"Does Java use pass-by-value or pass-by-reference?",opts:["Pass-by-reference for objects, pass-by-value for primitives","Always pass-by-value. For objects, a copy of the reference is passed.","Always pass-by-reference","Depends on the data type"],ans:1},
+  {id:52,text:"What is the 'IS-A' relationship in Java OOP?",opts:["Composition (has-a)","Inheritance – when a subclass IS-A type of its superclass (e.g., SmartTV IS-A TV)","Aggregation","Interface implementation"],ans:1},
+  {id:53,text:"String or StringBuffer – which for frequent updates?",opts:["String – it's optimized for updates","StringBuffer – mutable, updates modify the same object without creating new String instances in the pool","Both equally efficient","Must use StringBuilder"],ans:1},
+  {id:54,text:"How do you prevent serialization of specific attributes?",opts:["Mark them as static","Use the 'transient' keyword","Mark them as final","Use @NoSerialize annotation"],ans:1},
+  {id:55,text:"What happens if 'static' is removed from the main method signature?",opts:["Compile-time error","No compile error, but JVM throws 'NoSuchMethodError' at runtime","Program runs normally","Class becomes abstract"],ans:1},
+  {id:56,text:"If a class has both main(String[] args) and main(int[] args), which runs?",opts:["Both are called","main(int[] args) is called","main(String[] args) – JVM always uses the predefined signature","Program doesn't compile"],ans:2},
+  {id:57,text:"Can we convert the main() thread to a daemon thread?",opts:["Yes, using setDaemon(true)","No – main() is always non-daemon and cannot be changed","Yes, before start() is called","Only in multi-threaded applications"],ans:1},
+  {id:58,text:"What happens if a class has multiple main() methods with the same signature?",opts:["JVM calls all sequentially","The program won't compile – method already defined","JVM picks the last one","Only the first is executed"],ans:1},
+  {id:59,text:"What is Object Cloning and how is it achieved?",opts:["Using the = operator","Implement Cloneable interface and override clone(). Without Cloneable → CloneNotSupportedException.","Using the copy keyword","Cloning is not supported in Java"],ans:1},
+  {id:60,text:"How does exception propagation work in Java?",opts:["Exceptions are ignored if not caught in the same method","Java searches for a matching catch block; if not found, propagates up the call stack until caught or program terminates","All exceptions caught by JVM silently","Exceptions restart the method"],ans:1},
+  {id:61,text:"How do unhandled exceptions affect a Java program?",opts:["Logged and execution continues","Program crashes/terminates. In Android, unhandled exceptions cause app crashes.","JVM restarts the JRE","Only a warning is shown"],ans:1},
+  {id:62,text:"Is a catch block mandatory after a try block?",opts:["Yes, always","No – a try block can be followed by either catch OR finally","Yes, at least two catch blocks needed","No, try block is self-sufficient"],ans:1},
+  {id:63,text:"Will finally block execute if return statements exist in both try and catch?",opts:["No – return exits immediately","Yes – finally executes regardless, EXCEPT when System.exit() is called","Only if an exception occurs","Only the catch block's return is reached"],ans:1},
+  {id:64,text:"Can a constructor call another constructor of the same class?",opts:["No","Yes – using this() keyword (constructor chaining). this() must be the first statement.","Yes – using super() keyword","Only in abstract classes"],ans:1},
+  {id:65,text:"Why does ArrayList NOT use contiguous memory for actual values?",opts:["ArrayList uses linked list internally","ArrayList stores references to objects at various memory locations. Arrays store actual values in contiguous locations.","ArrayList is slower than arrays","ArrayList is exactly like arrays"],ans:1},
+  {id:66,text:"Why does Java array index start at 0?",opts:["Historical convention from C","0-based indexing avoids extra arithmetic: Address = Base + (index × size). 1-based would need extra subtraction per access.","JVM requires it","To match database indexing"],ans:1},
+  {id:67,text:"Why is removal faster in LinkedList than ArrayList?",opts:["ArrayList shifts fewer elements","LinkedList only adjusts references O(1). ArrayList must shift all subsequent elements O(n).","Same speed","LinkedList uses batch deletion"],ans:1},
+  {id:68,text:"How many overloaded add() and addAll() methods in Java's List interface?",opts:["Two total","Four: add(E e), add(int index, E e), addAll(Collection c), addAll(int index, Collection c)","Six total","Only one each"],ans:1},
+  {id:69,text:"How does ArrayList grow dynamically?",opts:["Doubles in size each time","When full, creates new array of size (current + current/2), copies elements, inserts new element. Deletion: search O(n) then shift.","Adds exactly one slot","Uses linked structure internally"],ans:1},
+  {id:70,text:"Why is Composition often preferred over Inheritance?",opts:["Composition is faster","Composition: supports multiple behaviors, flexible, unit-testable with mocks, loosely coupled. Inheritance: tightly coupled, one superclass limit.","Inheritance doesn't support polymorphism","Composition uses less memory"],ans:1},
+  {id:71,text:"What is the difference between '>>' and '>>>' operators in Java?",opts:["They are identical","'>>' signed right shift – preserves sign bit. '>>>' unsigned right shift – makes MSB 0 regardless of sign.","'>>>' is the left shift operator","'>>' works only on long type"],ans:1},
+  {id:72,text:"What are Composition and Aggregation? State the key difference.",opts:["They are the same","Composition: strong HAS-A – contained objects destroyed with container. Aggregation: weak HAS-A – contained objects survive container destruction.","Aggregation is a type of inheritance","Composition is only for interfaces"],ans:1},
+  {id:73,text:"How is String using new() different from a literal?",opts:["Identical behavior","Literal: String pool, shared if same content. new(): always creates new heap object even if content exists.","new() is faster","Literals don't support Unicode"],ans:1},
+  {id:74,text:"How is 'new' operator different from 'newInstance()' in Java?",opts:["They are the same","new: class name known at compile time. newInstance(): class name known only at runtime; throws checked exceptions.","newInstance() is deprecated","new() creates only anonymous objects"],ans:1},
+  {id:75,text:"Can memory limits be exceeded despite having a garbage collector?",opts:["No – GC prevents all memory issues","Yes – if objects remain in scope, GC cannot collect them. Unbounded referenced collections exhaust heap memory (OutOfMemoryError).","Only in C++, not Java","GC always prevents OutOfMemoryError"],ans:1},
+  {id:76,text:"Why is synchronization necessary in Java?",opts:["To make code run faster","Without synchronization, concurrent threads cause race conditions. Synchronized ensures one thread at a time on shared resources.","For better garbage collection","To prevent deadlocks always"],ans:1},
+  {id:77,text:"What is the significance of '...' (varargs) in a method signature?",opts:["The method is abstract","Accepts variable-length arguments of the specified type (introduced in Java 5). e.g., void foo(String... vars) accepts 0 or more Strings.","Marks deprecated methods","Comment syntax"],ans:1},
+  {id:78,text:"In Java execution order, what comes FIRST when a class is loaded?",opts:["Instance blocks run before static blocks","Static blocks and static variable assignments (top to bottom), then main(), then instance blocks, then constructor","Constructor runs before instance blocks","main() runs before static blocks"],ans:1},
+  {id:79,text:"What is System.out.println() composed of?",opts:["A single built-in keyword","System: class in java.lang; out: static PrintStream field in System; println(): method of PrintStream","System is a package; out is a method","out is an instance of System"],ans:1},
+  {id:80,text:"What are the states in the Java Thread Lifecycle?",opts:["Running and Stopped only","NEW → RUNNABLE → RUNNING → NON-RUNNABLE (Blocked/Waiting) → TERMINATED","Active, Inactive, Dead","Ready, Execute, Sleep, Kill"],ans:1},
+  {id:81,text:"What is the tradeoff between ordered and unordered arrays?",opts:["Ordered arrays are always better","Ordered: O(log n) search (binary) but O(n) insertion. Unordered: O(1) insertion but O(n) search.","Unordered arrays are always better","Both have identical complexity"],ans:1},
+  {id:82,text:"Can the same class or package be imported twice in Java?",opts:["No – compile error","Yes – redundant but valid. JVM loads the package/class only once.","Yes – JVM loads it twice","No – only with explicit aliases"],ans:1},
+  {id:83,text:"Does importing 'com.myPackage.*' also import its sub-packages?",opts:["Yes, all sub-packages included","No – only classes directly in myPackage. Sub-packages must be imported explicitly.","Yes, one level deep only","Depends on JDK version"],ans:1},
+  {id:84,text:"Will finally block execute if System.exit(0) is in the try block?",opts:["Yes, finally always runs","No – System.exit(0) terminates the JVM immediately; finally never executes","Yes, but after System.exit() completes","Only if System.exit(0) throws an exception"],ans:1},
+  {id:85,text:"What are marker interfaces in Java?",opts:["Interfaces with exactly one method","Interfaces with no methods or constants. They signal metadata to JVM/compiler at runtime (e.g., Serializable, Cloneable).","Interfaces that extend other interfaces","Abstract interfaces"],ans:1},
+  {id:86,text:"What is 'Double Brace Initialization' in Java?",opts:["Syntax for declaring two variables","Idiom for inline collection initialization: outer brace creates anonymous subclass; inner brace is instance initializer. Can cause memory leaks.","A way to declare double variables","A thread-safety pattern"],ans:1},
+  {id:87,text:"Why does String.length() not always return accurate character count?",opts:["It has a JDK bug","Java uses UTF-16. Supplementary characters require 2 code units. length() counts code units, not characters.","It rounds to nearest integer","It excludes whitespace"],ans:1},
+  {id:88,text:"What is the output of: System.out.println('b' + 'i' + 't'); ?",opts:["bit","'bit'","319 (ASCII values 98+105+116 summed – char literals use integer addition)","Compile error"],ans:2},
+  {id:89,text:"What are ways to make an object eligible for garbage collection?",opts:["Call delete() on the object","Set reference to null, point reference to another object, or create an Island of Isolation","Call System.gc() directly","Make all fields transient"],ans:1},
+  {id:90,text:"In a 3×N int[][] array after reassignment operations, how many objects become GC-eligible?",opts:["3 objects","5 objects","7 objects (3 from per-index reassignment + 4 from final array reassignment)","None"],ans:2},
+  {id:91,text:"What is the best practice for dependency injection?",opts:["Always use field injection","Constructor injection for mandatory dependencies; setter injection for optional ones","Method injection is always best","Injection type doesn't matter"],ans:1},
+  {id:92,text:"What scopes does Spring Bean support?",opts:["Only Singleton and Prototype","Singleton, Prototype, Request, Session, and Global-Session","Only Request and Session","Singleton, Prototype, and Thread"],ans:1},
+  {id:93,text:"What are the main categories of Java Design Patterns?",opts:["Only Creational and Structural","Creational (Singleton, Factory, Builder…), Structural (Adapter, Bridge, Facade…), Behavioral (Strategy, Observer, Command…), J2EE (MVC, DAO…)","Only Behavioral patterns","Two categories: Static and Dynamic"],ans:1},
+  {id:94,text:"What is a Memory Leak in Java? What are common causes?",opts:["When GC runs too frequently","When referenced-but-unused objects cannot be GC'd. Causes: unbounded caches, improper data structures, adding to collections without removing.","When heap is defragmented","When too many threads are created"],ans:1},
+  {id:95,text:"If a thread holds a lock and calls sleep(), does it release the lock?",opts:["Yes, sleep() always releases all locks","No – a sleeping thread retains its locks. Other threads waiting remain blocked during sleep.","Only if sleep duration > 1 second","Yes, but only intrinsic locks"],ans:1},
+];
+
+// ── STATE ─────────────────────────────────────────────────────────
+let socket       = null;
+let currentUser  = null;   // { id, name, email, level }
+let localStream  = null;
+let examQs       = [];
+let qIdx         = 0;
+let answers      = [];
+let flagged      = [];
+let timerInt     = null;
+let timeLeft     = 0;
+let terminated   = false;
+let violations   = 0;
+let peerConns    = {};     // candidate → RTCPeerConnection (candidate side)
+let adminPeers   = {};     // candidateId → RTCPeerConnection (admin side)
+let isAdmin      = false;
+let adminCands   = {};     // candidateId → registration entry
+let adminSess    = {};     // candidateId → session entry
+
+const ICE = { 
+  iceServers:[
+    {urls:'stun:stun.l.google.com:19302'},
+    {urls:'stun:stun1.l.google.com:19302'},
+    {urls:'stun:stun2.l.google.com:19302'},
+    {urls:'stun:stun3.l.google.com:19302'}
+  ],
+  iceCandidatePoolSize: 10
+};
+
+// ── SOCKET INIT ───────────────────────────────────────────────────
+function initSocket() {
+  socket = io(SERVER_URL, {
+    transports: ['websocket','polling'],
+    reconnection: true,
+    reconnectionDelay: 1500,
+    reconnectionAttempts: 20,
+  });
+  socket.on('connect',    () => setConn('ok','Connected · '+socket.id.slice(0,6)));
+  socket.on('disconnect', () => { setConn('err','Disconnected'); if (!terminated && isExamActive()) toast('⚠ Connection lost – reconnecting…'); });
+  socket.on('connect_error', () => setConn('err','Server unreachable'));
+
+  // ── Candidate flow ──────────────────────────────────────────────
+  socket.on('candidate:verify_ok',   onVerifyOk);
+  socket.on('candidate:verify_fail', ({message}) => { document.getElementById('loginErr').textContent = message; });
+  socket.on('candidate:register_ok', () => { /* exam already started */ });
+  socket.on('candidate:register_fail',({message}) => { document.getElementById('loginErr').textContent = message; });
+  socket.on('webrtc:answer',         async ({answer}) => { for(const pc of Object.values(peerConns)) { try{ await pc.setRemoteDescription(new RTCSessionDescription(answer)); }catch(e){} } });
+  socket.on('webrtc:ice_from_admin', async ({ice})   => { for(const pc of Object.values(peerConns)) { try{ await pc.addIceCandidate(new RTCIceCandidate(ice)); }catch(e){} } });
+  socket.on('webrtc:request_offer',  () => { if(localStream && currentUser) sendOffer(); });
+
+  // ── Admin flow ──────────────────────────────────────────────────
+  socket.on('admin:login_ok',   onAdminOk);
+  socket.on('admin:login_fail', ({message}) => { document.getElementById('adminLoginErr').textContent = message; });
+  socket.on('admin:registered_candidates', (list) => { list.forEach(c => { adminCands[c.id]=c; }); renderCandTable(); });
+  socket.on('admin:sessions',              (list) => { 
+    list.forEach(s => { adminSess[s.id]=s; }); 
+    renderSessTables(); renderCamGrids(); updateStats(); 
+    // Auto-request feeds from all active sessions when admin logs in
+    const activeSessions = list.filter(s => s.status === 'active');
+    if(activeSessions.length > 0){
+      toast(`📡 Requesting ${activeSessions.length} live feed(s)…`);
+      activeSessions.forEach((s, i) => {
+        setTimeout(() => requestOffer(s.id), 800 + i * 600);
+      });
+    }
+  });
+  socket.on('admin:candidate_created',  (c) => { adminCands[c.id]=c; renderCandTable(); updateStats(); toast(`✅ Created: ${c.name}`); });
+  socket.on('admin:bulk_created',       (list) => { list.forEach(c=>{adminCands[c.id]=c;}); renderCandTable(); updateStats(); toast(`✅ Created ${list.length} candidates`); });
+  socket.on('admin:candidate_deleted',  ({candidateId}) => { delete adminCands[candidateId]; renderCandTable(); updateStats(); });
+  socket.on('admin:candidate_updated',  (c) => { adminCands[c.id]=c; renderCandTable(); updateStats(); });
+  socket.on('admin:session_started',    (s) => { adminSess[s.id]=s; renderSessTables(); renderCamGrids(); updateStats(); toast(`🟢 ${s.name} started ${s.level.toUpperCase()}`); setTimeout(()=>requestOffer(s.id),1500); });
+  socket.on('admin:session_updated',    (s) => { adminSess[s.id]=s; updateSessionTile(s); renderSessTables(); updateStats(); });
+  socket.on('webrtc:offer',             async ({candidateId,offer}) => { if(isAdmin) await handleOffer(candidateId,offer); });
+  socket.on('webrtc:ice_candidate',     async ({candidateId,ice})  => { if(isAdmin){ const pc=adminPeers[candidateId]; if(pc){try{await pc.addIceCandidate(new RTCIceCandidate(ice));}catch(e){}} } });
+}
+
+// ── UTIL ─────────────────────────────────────────────────────────
+function showScreen(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+function setConn(st,lbl){ const d=document.getElementById('cdot'),l=document.getElementById('clbl'); d.className='cdot '+(st==='ok'?'ok':'err'); l.textContent=lbl; l.style.color=st==='ok'?'var(--green)':'var(--red)'; }
+let _tt; function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(_tt); _tt=setTimeout(()=>t.classList.remove('show'),3200); }
+function shuffle(a){ const b=[...a]; for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];} return b; }
+function isExamActive(){ return document.getElementById('examScreen').classList.contains('active'); }
+
+// ── CANDIDATE LOGIN ───────────────────────────────────────────────
+function doVerify(){
+  const id  = document.getElementById('inId').value.trim().toUpperCase();
+  const pin = document.getElementById('inPin').value.trim();
+  if(!id||!pin){ document.getElementById('loginErr').textContent='Enter your Candidate ID and PIN.'; return; }
+  document.getElementById('loginErr').textContent='Verifying…';
+  socket.emit('candidate:verify',{candidateId:id, pin});
+}
+
+function onVerifyOk({id,name,email,level}){
+  currentUser={id,name,email,level};
+  document.getElementById('loginErr').textContent='';
+  openModal('camModal');
+}
+
+function rejectCam(){ closeModal('camModal'); document.getElementById('loginErr').textContent='Camera access is mandatory to take the exam.'; }
+
+async function requestCam(){
+  closeModal('camModal');
+  try{
+    localStream = await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+    document.getElementById('prevVid').srcObject    = localStream;
+    document.getElementById('examThumb').srcObject  = localStream;
+    document.getElementById('uavatar').textContent  = currentUser.name[0].toUpperCase();
+    document.getElementById('uname').textContent    = currentUser.name;
+    document.getElementById('uid').textContent      = 'ID: '+currentUser.id;
+    setupLevelScreen();
+    showScreen('levelScreen');
+  }catch(e){
+    document.getElementById('loginErr').textContent='Camera access denied. Please allow camera and retry.';
+  }
+}
+
+function setupLevelScreen(){
+  // Highlight the assigned level card
+  document.querySelectorAll('.lvl-card').forEach(c=>{
+    const l = c.dataset.l;
+    if(l !== currentUser.level){
+      c.style.opacity='0.35';
+      c.style.pointerEvents='none';
+    } else {
+      c.style.border='2px solid var(--gc)';
+    }
+  });
+}
+
+// ── EXAM START ────────────────────────────────────────────────────
+function startExam(level){
+  if(level !== currentUser.level){ toast('⚠ You can only take your assigned level: '+currentUser.level.toUpperCase()); return; }
+
+  let pool;
+  if(level==='easy')              pool = ALL_Q.slice(0,30);
+  else if(level==='intermediate') pool = ALL_Q.slice(30,69);
+  else                            pool = ALL_Q.slice(69,95);
+
+  examQs   = shuffle(pool);
+  answers  = new Array(examQs.length).fill(null);
+  flagged  = new Array(examQs.length).fill(false);
+  qIdx     = 0;
+  violations = 0;
+  terminated = false;
+
+  const mins = level==='easy'?45:level==='intermediate'?60:40;
+  timeLeft = mins*60;
+
+  // Register with server
+  socket.emit('candidate:register',{ candidateId:currentUser.id, pin:document.getElementById('inPin').value.trim(), total:examQs.length });
+
+  // Send WebRTC offer after delay
+  setTimeout(sendOffer, 1200);
+
+  // UI
+  const el = document.getElementById('elvl');
+  el.textContent = level.toUpperCase();
+  el.className   = 'elvl '+level;
+  document.getElementById('ename').textContent = '👤 '+currentUser.name;
+
+  buildGrid();
+  renderQ();
+  startTimer();
+  setupAntiCheat();
+  reqFS();
+  showScreen('examScreen');
+}
+
+// ── WebRTC (CANDIDATE) ────────────────────────────────────────────
+async function sendOffer(){
+  if(!localStream||!currentUser||!socket) return;
+  try{
+    // Close old
+    Object.values(peerConns).forEach(pc=>pc.close());
+    peerConns={};
+    const pc = new RTCPeerConnection(ICE);
+    peerConns['main']=pc;
+    localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+    pc.onicecandidate = e=>{ if(e.candidate) socket.emit('webrtc:ice_candidate',{candidateId:currentUser.id,ice:e.candidate}); };
+    const offer = await pc.createOffer({offerToReceiveVideo:false});
+    await pc.setLocalDescription(offer);
+    socket.emit('webrtc:offer',{candidateId:currentUser.id,offer:pc.localDescription});
+  }catch(e){ console.error('Offer error:',e); }
+}
+
+// ── WebRTC (ADMIN) ────────────────────────────────────────────────
+async function handleOffer(candidateId,offer){
+  try{
+    if(adminPeers[candidateId]) adminPeers[candidateId].close();
+    const pc = new RTCPeerConnection(ICE);
+    adminPeers[candidateId]=pc;
+    pc.onicecandidate = e=>{ if(e.candidate) socket.emit('webrtc:ice_to_candidate',{candidateId,ice:e.candidate}); };
+
+    pc.onconnectionstatechange = () => {
+      console.log(`[WebRTC] ${candidateId} state:`, pc.connectionState);
+    };
+
+    pc.ontrack = e=>{
+      // Build stream from all incoming tracks (use streams[0] if available, else build manually)
+      const stream = (e.streams && e.streams[0]) ? e.streams[0] : new MediaStream([e.track]);
+      attachStreamToTiles(candidateId, stream);
+    };
+
+    await pc.setRemoteDescription(new RTCSessionDescription(offer));
+    const ans = await pc.createAnswer();
+    await pc.setLocalDescription(ans);
+    socket.emit('webrtc:answer',{candidateId,answer:pc.localDescription});
+  }catch(e){ console.error('Answer error:',e); }
+}
+
+function attachStreamToTiles(candidateId, stream){
+  document.querySelectorAll(`.camvid[data-cid="${candidateId}"]`).forEach(vid=>{
+    vid.srcObject = stream;
+    vid.muted = true;  // required for autoplay in most browsers
+    vid.style.display = 'block';
+    vid.play().catch(err=>console.warn('Video play blocked:',err));
+    // Hide the no-feed placeholder
+    const box = vid.closest('.cam-vid-box');
+    if(box){
+      const noFeed = box.querySelector('.cam-no-feed');
+      if(noFeed) noFeed.style.display = 'none';
+      const overlay = box.querySelector('.cam-overlay');
+      if(overlay) overlay.style.display = 'flex';
+    }
+  });
+}
+
+function requestOffer(candidateId){ socket.emit('webrtc:request_offer',{candidateId}); }
+function refreshAllFeeds(){ Object.keys(adminSess).forEach(id=>requestOffer(id)); toast('🔄 Requesting feeds from all candidates…'); }
+
+// ── TIMER ─────────────────────────────────────────────────────────
+function startTimer(){
+  clearInterval(timerInt);
+  timerInt=setInterval(()=>{
+    if(terminated)return;
+    timeLeft--;
+    const m=Math.floor(timeLeft/60),s=timeLeft%60;
+    document.getElementById('tval').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    const b=document.getElementById('tbox');
+    b.classList.remove('warn','crit');
+    if(timeLeft<60) b.classList.add('crit');
+    else if(timeLeft<300) b.classList.add('warn');
+    if(timeLeft<=0){clearInterval(timerInt);autoSub('Time expired');}
+  },1000);
+}
+
+// ── QUESTIONS ─────────────────────────────────────────────────────
+function buildGrid(){
+  const g=document.getElementById('qgrid'); g.innerHTML='';
+  examQs.forEach((_,i)=>{const d=document.createElement('div');d.className='qdot';d.textContent=i+1;d.onclick=()=>goTo(i);d.id='qd'+i;g.appendChild(d);});
+}
+function updateGrid(){
+  examQs.forEach((_,i)=>{const d=document.getElementById('qd'+i);if(!d)return;d.className='qdot';if(i===qIdx)d.classList.add('cur');else if(flagged[i])d.classList.add('flg');else if(answers[i]!==null)d.classList.add('ans');});
+}
+function renderQ(){
+  const q=examQs[qIdx],total=examQs.length;
+  document.getElementById('eprog').textContent=`Q ${qIdx+1} / ${total}`;
+  document.getElementById('epb').style.width=((qIdx/total)*100)+'%';
+  const opts=q.opts.map((o,i)=>`<div class="opt ${answers[qIdx]===i?'sel':''}" onclick="pick(${i})"><div class="okey">${String.fromCharCode(65+i)}</div><div class="otxt">${o}</div></div>`).join('');
+  document.getElementById('qarea').innerHTML=`
+    <div class="qhdr"><div class="qnum">Q${qIdx+1}</div><div class="qtxt">${q.text}</div></div>
+    <div class="opts">${opts}</div>
+    <div class="qnav">
+      <button class="nbtn" onclick="prevQ()" ${qIdx===0?'disabled':''}>← PREV</button>
+      ${qIdx<examQs.length-1?'<button class="nbtn np" onclick="nextQ()">NEXT →</button>':'<button class="nbtn np" onclick="confirmSub()">FINISH ✓</button>'}
+    </div>`;
+  updateGrid();
+}
+function pick(i){ answers[qIdx]=i; socket.emit('candidate:progress',{candidateId:currentUser.id,progress:answers.filter(a=>a!==null).length,total:examQs.length}); renderQ(); }
+function goTo(i){qIdx=i;renderQ();}
+function prevQ(){if(qIdx>0){qIdx--;renderQ();}}
+function nextQ(){if(qIdx<examQs.length-1){qIdx++;renderQ();}}
+function toggleFlag(){flagged[qIdx]=!flagged[qIdx];renderQ();updateGrid();}
+
+// ── SUBMIT ────────────────────────────────────────────────────────
+function confirmSub(){
+  const u=answers.filter(a=>a===null).length;
+  document.getElementById('subMsg').textContent=u>0?`You have ${u} unanswered question(s). Submit anyway?`:'All answered. Submit?';
+  openModal('subModal');
+}
+function finalSub(){closeModal('subModal');clearInterval(timerInt);terminated=true;calcResult();}
+function autoSub(reason){clearInterval(timerInt);terminated=true;calcResult(reason);}
+
+function calcResult(reason){
+  let cor=0,wrg=0,skp=0;
+  examQs.forEach((q,i)=>{if(answers[i]===null)skp++;else if(answers[i]===q.ans)cor++;else wrg++;});
+  const pct=Math.round((cor/examQs.length)*100);
+  socket.emit('candidate:done',{candidateId:currentUser.id,score:`${cor}/${examQs.length}`});
+  cleanup();
+  document.getElementById('snum').textContent=cor;
+  document.getElementById('sden').textContent='/ '+examQs.length;
+  document.getElementById('rc').textContent=cor;
+  document.getElementById('rw').textContent=wrg;
+  document.getElementById('rs').textContent=skp;
+  let icon,title,msg;
+  if(pct>=80){icon='🏆';title='EXCELLENT';msg=`Outstanding! ${pct}% – strong Java knowledge.`;}
+  else if(pct>=60){icon='✅';title='GOOD PERFORMANCE';msg=`Well done! ${pct}% – focus on missed topics.`;}
+  else if(pct>=40){icon='📘';title='NEEDS IMPROVEMENT';msg=`${pct}% – revise core Java concepts.`;}
+  else{icon='⚠️';title='NEEDS PREPARATION';msg=`${pct}% – thoroughly revise Java fundamentals.`;}
+  document.getElementById('rico').textContent=icon;
+  document.getElementById('rtitle').textContent=title;
+  document.getElementById('rsub').textContent=`Java Technical Round – ${cor}/${examQs.length} (${pct}%)`;
+  document.getElementById('rmsg').textContent=msg;
+  showScreen('resultScreen');
+}
+
+function terminateExam(reason){
+  if(terminated)return;
+  terminated=true;
+  clearInterval(timerInt);
+  socket.emit('candidate:terminated',{candidateId:currentUser?.id});
+  cleanup();
+  document.getElementById('termReason').textContent=reason;
+  exitFS();
+  document.removeEventListener('visibilitychange',onVis);
+  window.removeEventListener('blur',onBlur);
+  showScreen('termScreen');
+}
+
+function cleanup(){
+  if(localStream) localStream.getTracks().forEach(t=>t.stop());
+  Object.values(peerConns).forEach(pc=>pc.close()); peerConns={};
+  exitFS();
+}
+
+// ── ANTI-CHEAT ────────────────────────────────────────────────────
+function setupAntiCheat(){
+  document.addEventListener('visibilitychange',onVis);
+  window.addEventListener('blur',onBlur);
+  document.addEventListener('contextmenu',e=>e.preventDefault());
+  document.addEventListener('keydown',e=>{
+    if((e.ctrlKey||e.metaKey)&&['c','v','a','s','p','u','f'].includes(e.key.toLowerCase()))e.preventDefault();
+    if(['F12','PrintScreen'].includes(e.key))e.preventDefault();
+    if(e.altKey&&e.key==='Tab')e.preventDefault();
+  });
+}
+function onVis(){ if(terminated)return; if(document.hidden){violations++;if(violations>=1)terminateExam('You switched tabs or left the exam window. This is strictly prohibited.');} else reqFS(); }
+function onBlur(){ if(terminated)return; violations++; if(violations>=2)terminateExam('Multiple focus violations detected. Exam auto-terminated.'); }
+function reqFS(){ try{const e=document.documentElement;if(e.requestFullscreen)e.requestFullscreen().catch(()=>{});else if(e.webkitRequestFullscreen)e.webkitRequestFullscreen();}catch(e){} }
+function exitFS(){ try{if(document.exitFullscreen)document.exitFullscreen().catch(()=>{});else if(document.webkitExitFullscreen)document.webkitExitFullscreen();}catch(e){} }
+document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement&&!terminated&&isExamActive()){violations++;if(violations>=2)terminateExam('Fullscreen exited. Exam terminated.');else reqFS();} });
+
+// ── ADMIN LOGIN ───────────────────────────────────────────────────
+function adminLogin(){
+  const p=document.getElementById('adminPwd').value;
+  if(!socket?.connected){document.getElementById('adminLoginErr').textContent='Not connected to server.';return;}
+  socket.emit('admin:login',{password:p});
+}
+
+function onAdminOk(){
+  isAdmin=true;
+  showScreen('adminScreen');
+  document.getElementById('adminLiveBadge').textContent='● LIVE';
+  document.getElementById('adminLiveBadge').style.color='var(--green)';
+  document.getElementById('adminLiveBadge').style.background='rgba(0,230,118,.1)';
+  document.getElementById('adminLiveBadge').style.borderColor='rgba(0,230,118,.3)';
+}
+
+// ── ADMIN: TAB SWITCHING ─────────────────────────────────────────
+function switchTab(name){
+  document.querySelectorAll('.atab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.apanel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.getElementById('panel-'+name).classList.add('active');
+}
+
+// ── ADMIN: STATS ─────────────────────────────────────────────────
+function updateStats(){
+  const cList=Object.values(adminCands);
+  const sList=Object.values(adminSess);
+  document.getElementById('ds-total').textContent=cList.length;
+  document.getElementById('ds-active').textContent=sList.filter(s=>s.status==='active').length;
+  document.getElementById('ds-done').textContent=sList.filter(s=>s.status==='done').length;
+  document.getElementById('ds-term').textContent=sList.filter(s=>s.status==='terminated'||s.status==='disconnected').length;
+}
+
+// ── ADMIN: CREATE CANDIDATE ───────────────────────────────────────
+function createCandidate(){
+  const name=document.getElementById('cf-name').value.trim();
+  const email=document.getElementById('cf-email').value.trim();
+  const level=document.getElementById('cf-level').value;
+  const err=document.getElementById('createErr');
+  if(!name||!email){err.textContent='Name and email are required.';return;}
+  if(!email.includes('@')){err.textContent='Enter a valid email.';return;}
+  err.textContent='';
+  socket.emit('admin:create_candidate',{name,email,level});
+  document.getElementById('cf-name').value='';
+  document.getElementById('cf-email').value='';
+}
+
+// ── ADMIN: RENDER TABLES ──────────────────────────────────────────
+function renderCandTable(){
+  const list=Object.values(adminCands);
+  const tbody=document.getElementById('candTableBody');
+  if(list.length===0){tbody.innerHTML='<tr><td colspan="8" style="color:var(--muted);text-align:center;padding:24px">No candidates created yet.</td></tr>';return;}
+  tbody.innerHTML=list.map(c=>{
+    const sess=adminSess[c.id];
+    const statusBadge=c.used?(sess?`<span class="sbadge ${sess.status}">${sess.status.toUpperCase()}</span>`:'<span class="sbadge used">USED</span>'):'<span class="sbadge unused">UNUSED</span>';
+    const lvlColor=c.level==='easy'?'var(--easy)':c.level==='intermediate'?'var(--inter)':'var(--adv)';
+    return `<tr>
+      <td><strong>${c.name}</strong></td>
+      <td style="font-family:monospace;font-size:12px">${c.id}</td>
+      <td class="pin-cell">${c.pin}</td>
+      <td style="font-size:12px;color:var(--muted)">${c.email}</td>
+      <td><span style="color:${lvlColor};font-weight:600">${c.level?.toUpperCase()}</span></td>
+      <td>${statusBadge}</td>
+      <td style="font-size:11px;color:var(--muted)">${c.createdAt}</td>
+      <td>
+        <button class="tbtn tbtn-rst" onclick="socket.emit('admin:reset_candidate',{candidateId:'${c.id}'});toast('🔄 Reset: ${c.name}')">↺ RESET</button>
+        <button class="tbtn tbtn-del" onclick="if(confirm('Delete ${c.name}?'))socket.emit('admin:delete_candidate',{candidateId:'${c.id}'})">✕ DEL</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderSessTables(){
+  const list=Object.values(adminSess);
+  const html=list.length===0?'<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:24px">No sessions yet.</td></tr>':list.map(s=>{
+    const pct=s.total?Math.round((s.progress/s.total)*100):0;
+    const lvlColor=s.level==='easy'?'var(--easy)':s.level==='intermediate'?'var(--inter)':'var(--adv)';
+    return `<tr>
+      <td><strong>${s.name}</strong></td>
+      <td style="font-family:monospace;font-size:12px">${s.id}</td>
+      <td><span style="color:${lvlColor};font-weight:600">${s.level?.toUpperCase()}</span></td>
+      <td><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:3px;background:var(--bdr);border-radius:2px;min-width:80px;overflow:hidden"><div style="width:${pct}%;height:100%;background:var(--accent)"></div></div><span style="font-size:11px;color:var(--muted)">${s.progress||0}/${s.total}</span></div></td>
+      <td>${s.score||'–'}</td>
+      <td><span class="sbadge ${s.status}">${s.status?.toUpperCase()}</span></td>
+      <td style="font-size:11px;color:var(--muted)">${s.joinedAt}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('sessTableBody').innerHTML=html;
+  document.getElementById('allSessTableBody').innerHTML=html;
+}
+
+function updateSessionTile(s){
+  // Update progress in cam tiles
+  const pct=s.total?Math.round((s.progress/s.total)*100):0;
+  document.querySelectorAll(`.cam-prog-bar[data-cid="${s.id}"]`).forEach(el=>el.style.width=pct+'%');
+  document.querySelectorAll(`.cam-prog-pill[data-cid="${s.id}"]`).forEach(el=>el.textContent=`${s.progress||0}/${s.total}`);
+  document.querySelectorAll(`.cam-status-badge[data-cid="${s.id}"]`).forEach(el=>{el.className=`sbadge ${s.status}`;el.textContent=s.status?.toUpperCase();});
+}
+
+// ── ADMIN: CAMERA GRIDS ───────────────────────────────────────────
+function renderCamGrids(){
+  const sessions=Object.values(adminSess);
+  const activeSess=sessions.filter(s=>s.status==='active'||s.status==='done');
+
+  ['dashCamGrid','fullCamGrid'].forEach(gridId=>{
+    const grid=document.getElementById(gridId);
+    if(activeSess.length===0){
+      grid.innerHTML='<div style="color:var(--muted);font-size:13px;padding:20px;background:var(--card);border:1px solid var(--bdr);border-radius:12px;grid-column:1/-1">No active candidates. Feeds appear when candidates start their exam.</div>';
+      return;
+    }
+    activeSess.forEach(s=>{
+      if(!document.getElementById(`camtile_${s.id}_${gridId}`)){
+        const tile=document.createElement('div');
+        tile.className='cam-tile';
+        tile.id=`camtile_${s.id}_${gridId}`;
+        const pct=s.total?Math.round((s.progress/s.total)*100):0;
+        const lvlColor=s.level==='easy'?'var(--easy)':s.level==='intermediate'?'var(--inter)':'var(--adv)';
+        tile.innerHTML=`
+          <div class="cam-vid-box">
+            <video class="camvid" data-cid="${s.id}" autoplay playsinline muted style="display:none;width:100%;height:100%;object-fit:cover;position:relative;z-index:1"></video>
+            <div class="cam-no-feed" id="nofeed_${s.id}_${gridId}" style="position:absolute;inset:0;z-index:2;background:rgba(0,0,0,.85)"><span style="font-size:28px">📷</span><div>Connecting stream…</div><button class="cam-reconn" onclick="requestOffer('${s.id}');toast('🔄 Requesting feed…')">↺ Request Feed</button></div>
+            <div class="cam-overlay" style="z-index:3">
+              <div class="cam-top-row">
+                <div class="live-pill"><div class="live-dot"></div>LIVE</div>
+                <button class="cam-reconn" onclick="requestOffer('${s.id}')">↺ Reconnect</button>
+              </div>
+              <div class="cam-bot-row">
+                <div class="cam-name-pill">${s.name}</div>
+                <div class="cam-prog-pill" data-cid="${s.id}">${s.progress||0}/${s.total}</div>
+              </div>
+            </div>
+          </div>
+          <div class="cam-tile-info">
+            <div class="cam-tile-name">${s.name} <span style="font-size:11px;color:${lvlColor};margin-left:6px">${s.level?.toUpperCase()}</span></div>
+            <div class="cam-tile-meta">ID: ${s.id} &nbsp;|&nbsp; Joined: ${s.joinedAt}</div>
+            <div class="cam-prog-bar-wrap"><div class="cam-prog-bar" data-cid="${s.id}" style="width:${pct}%"></div></div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+              <span class="sbadge ${s.status} cam-status-badge" data-cid="${s.id}">${s.status?.toUpperCase()}</span>
+              ${s.score?`<span style="font-size:12px;color:var(--accent)">Score: ${s.score}</span>`:''}
+            </div>
+          </div>`;
+        grid.appendChild(tile);
+        // If we already have a stream for this candidate, attach it
+        if(adminPeers[s.id]){
+          const pc=adminPeers[s.id];
+          const receivers=pc.getReceivers?.();
+          if(receivers){
+            const tracks=receivers.map(r=>r.track).filter(t=>t&&t.readyState==='live');
+            if(tracks.length>0){
+              const stream=new MediaStream(tracks);
+              attachStreamToTiles(s.id, stream);
+            }
+          }
+        }
+      }
+    });
+  });
+}
+
+// ── EXPORT CSV ────────────────────────────────────────────────────
+function exportCSV(){
+  const rows=[['Name','ID','Level','Score','Status','Joined']];
+  Object.values(adminSess).forEach(s=>rows.push([s.name,s.id,s.level,s.score||'–',s.status,s.joinedAt]));
+  const csv=rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='techassess_results_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+}
+
+function exportCredentials(){
+  const rows=[['Name','Candidate ID','PIN','Email','Level','Created']];
+  Object.values(adminCands).forEach(c=>rows.push([c.name,c.id,c.pin,c.email,c.level,c.createdAt]));
+  const csv=rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='techassess_credentials_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+}
+
+// ── BOOT ──────────────────────────────────────────────────────────
+initSocket();
+</script>
+</body>
+</html>
